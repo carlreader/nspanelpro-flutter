@@ -17,7 +17,7 @@
          the wake word, to Home Assistant -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
-        android:label="NSPanel"
+        android:label="Panel"
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

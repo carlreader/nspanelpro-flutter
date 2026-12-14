@@ -1,0 +1,168 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nspanel_app/cards/env.dart';
+import 'package:nspanel_app/cards/registry.dart';
+import 'package:nspanel_app/config/dashboard.dart';
+import 'package:nspanel_app/config/settings.dart';
+import 'package:nspanel_app/ha/connection.dart';
+import 'package:nspanel_app/ha/states.dart';
+import 'package:nspanel_app/studio/light_group_card.dart';
+import 'package:nspanel_app/studio/pages.dart';
+import 'package:nspanel_app/ui/theme.dart';
+
+import 'connection_test.dart' show FakeHa, st;
+
+/// The Dressing Room page as the dashboard holds it, drawn the way the app
+/// draws a page: the cards in a Column inside the pager's 12 px margin.
+const _page = <CardConfig>[
+  {
+    'type': 'custom:nspanel-pills-card',
+    'weather': 'weather.home',
+    'height': 50,
+  },
+  {
+    'type': 'horizontal-stack',
+    'cards': [
+      {
+        'type': 'custom:nspanel-light-group-card',
+        'entity': 'light.spots',
+        'title': 'Spotlights',
+        'height': 324,
+      },
+      {
+        'type': 'custom:nspanel-light-group-card',
+        'entity': 'light.missing',
+        'title': 'Filming',
+        'height': 324,
+      },
+    ],
+  },
+  {
+    'type': 'custom:nspanel-scene-row-card',
+    'height': 58,
+    'buttons': [
+      {'name': 'Home', 'icon': 'mdi:home', 'color': '#FF9F0A', 'text': 'x'},
+      {'name': 'Evening', 'icon': 'mdi:weather-sunset', 'text': 'y'},
+      {'name': 'Sleep', 'icon': 'mdi:weather-night', 'text': 'z'},
+    ],
+  },
+];
+
+Future<FakeHa> mount(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(480, 480);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final fake = FakeHa({
+    'light.spots': st('light.spots', 'on', {
+      'friendly_name': 'Spots',
+      'supported_color_modes': ['color_temp', 'hs'],
+      'brightness': 128,
+      'color_temp_kelvin': 4000,
+      'min_color_temp_kelvin': 2000,
+      'max_color_temp_kelvin': 6500,
+    }),
+    'weather.home': st('weather.home', 'cloudy', {'temperature': 11}),
+  });
+  final states = HaStates();
+  final conn = HaConnection(
+    transportFactory: () async => fake,
+    token: 'good',
+    states: states,
+  );
+  final ready = Completer<void>();
+  conn.onReady = ready.complete;
+  await conn.start();
+  await ready.future;
+  addTearDown(() {
+    unawaited(conn.dispose());
+  });
+  final env = PanelEnv(
+    states: states,
+    conn: conn,
+    settings: Settings(url: 'http://fake', token: 'test'),
+  );
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: Ns.theme(),
+      home: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < _page.length; i++) ...[
+                if (i > 0) const SizedBox(height: 12),
+                buildCard(_page[i], env),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  return fake;
+}
+
+/// The pills card ticks and a full page arms a close timer; taking the tree
+/// down ends both, so no timer outlives the test.
+Future<void> unmount(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump();
+}
+
+void main() {
+  testWidgets('the Dressing Room page fits 480x480 without an exception', (
+    tester,
+  ) async {
+    await mount(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Spotlights'), findsOneWidget);
+    expect(find.text('Filming'), findsOneWidget);
+    expect(find.text('Evening'), findsOneWidget);
+    expect(find.byType(Fader), findsNWidgets(4));
+    await unmount(tester);
+  });
+
+  testWidgets('tapping the tile toggles the light', (tester) async {
+    final fake = await mount(tester);
+    await tester.tap(find.text('Spotlights'));
+    await tester.pump();
+    expect(
+      fake.sent.any(
+        (m) => m['type'] == 'call_service' && m['service'] == 'toggle',
+      ),
+      isTrue,
+    );
+    await unmount(tester);
+  });
+
+  testWidgets('a scene button opens its page and Back closes it', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.tap(find.text('Evening'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(LandingPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Back'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(LandingPage), findsNothing);
+    await unmount(tester);
+  });
+
+  test('the warmth scale only ever gets lighter', () {
+    double light(Color c) => c.computeLuminance();
+    var last = light(warmthTint(0));
+    for (var i = 1; i <= 20; i++) {
+      final l = light(warmthTint(i / 20));
+      expect(l, greaterThanOrEqualTo(last));
+      last = l;
+    }
+  });
+}

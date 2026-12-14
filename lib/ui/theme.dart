@@ -30,7 +30,7 @@ class Ns {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: ground,
         colorScheme: const ColorScheme.dark(primary: amber, surface: surface),
-        fontFamily: 'Roboto',
+        fontFamily: 'Inter',
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
       );

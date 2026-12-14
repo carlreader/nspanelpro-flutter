@@ -31,6 +31,7 @@ import 'ui/display_overlay.dart';
 import 'ui/saver_weather.dart';
 import 'ui/setup_screen.dart';
 import 'ui/sheet.dart';
+import 'studio/glass.dart';
 import 'ui/theme.dart';
 import 'ui/voice_overlay.dart';
 import 'ui/warmup.dart';
@@ -43,7 +44,7 @@ import 'voice/voice_channel.dart';
 
 /// Reported to Home Assistant as the device's sw_version. Keep in step with
 /// pubspec.yaml.
-const appVersion = '0.12.1';
+const appVersion = '0.12.1-cr.1';
 
 class NsPanelApp extends StatefulWidget {
   const NsPanelApp({super.key});
@@ -151,6 +152,9 @@ class _ShellState extends State<Shell> {
             _updater = Updater(
               installed: appVersion,
               dir: r.$3 ?? Directory.systemTemp,
+              // this fork's own releases; the author's are signed with his key
+              // and would be refused over this app
+              repo: 'carlreader/nspanelpro-flutter',
             );
           }),
         );
@@ -905,6 +909,7 @@ class _DashboardState extends State<Dashboard> {
         onPointerCancel: (e) => _pointerUp(e.pointer),
         child: Stack(
           children: [
+            const Positioned.fill(child: Wallpaper()),
             if (_pages.isNotEmpty)
               PanelPager(
                 key: ValueKey('pager|${_pager.dots}|${_pager.start}'),

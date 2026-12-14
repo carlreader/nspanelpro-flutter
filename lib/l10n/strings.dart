@@ -95,6 +95,19 @@ class Strings {
         : raw[0].toUpperCase() + raw.substring(1).replaceAll('_', ' ');
   }
 
+  // ---- the fork's pages and faders -----------------------------------------
+
+  String get back => _t('Back', 'Terug', 'Zurück');
+  String get backToPanel =>
+      _t('Back to panel', 'Terug naar paneel', 'Zurück zum Panel');
+  String get faderBrightness => _t('Brightness', 'Helderheid', 'Helligkeit');
+  String get faderColour => _t('Colour', 'Kleur', 'Farbe');
+  String get diaryNotConnected => _t(
+    'No calendar is connected to this panel yet.',
+    'Er is nog geen agenda aan dit paneel gekoppeld.',
+    'Mit diesem Panel ist noch kein Kalender verbunden.',
+  );
+
   // ---- dates ---------------------------------------------------------------
 
   /// Monday = 0, as `DateTime.weekday - 1`.

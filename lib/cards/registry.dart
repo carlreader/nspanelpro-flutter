@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../config/dashboard.dart';
+import '../studio/light_group_card.dart';
+import '../studio/pills_card.dart';
+import '../studio/scene_row_card.dart';
 import '../ui/theme.dart';
 import 'alarm_card.dart';
 import 'button_card.dart';
@@ -67,6 +70,13 @@ Widget buildCard(CardConfig c, PanelEnv env) {
       // Home Assistant's own markdown card, drawn as ours: same `content`
       // and `title`, and `text_only` is our `transparent`.
       return MarkdownCard(config: markdownConfigFromHa(c), env: env);
+    // the fork's own cards, native only
+    case 'nspanel-pills-card':
+      return PillsCard(config: c, env: env);
+    case 'nspanel-light-group-card':
+      return LightGroupCard(config: c, env: env);
+    case 'nspanel-scene-row-card':
+      return SceneRowCard(config: c, env: env);
     case 'nspanel-screensaver':
       // config for the app, read elsewhere; nothing to draw
       return const SizedBox.shrink();
