@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../studio/edge_reach.dart';
 import 'theme.dart';
 
 /// How HA turns the page: every [go] is heard, even for the page it asked
@@ -91,14 +92,19 @@ class _PanelPagerState extends State<PanelPager> {
             setState(() => _index = i);
             widget.onPage?.call(i);
           },
-          itemBuilder: (_, i) => Padding(
-            padding: EdgeInsets.fromLTRB(
-              Ns.gap,
-              Ns.gap,
-              Ns.gap,
-              many ? 26 : Ns.gap,
+          // the margin is pressable: a finger on the rim finds the card
+          // beside it. Not the strip the dots are in, which stays dead.
+          itemBuilder: (_, i) => EdgeReach(
+            reach: EdgeInsets.fromLTRB(16, 16, 16, many ? 0 : 16),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                Ns.gap,
+                Ns.gap,
+                Ns.gap,
+                many ? 26 : Ns.gap,
+              ),
+              child: widget.pages[i],
             ),
-            child: widget.pages[i],
           ),
         ),
         if (many)

@@ -10,6 +10,7 @@ import '../l10n/strings.dart';
 import '../ui/sheet.dart';
 import '../util/fmt.dart';
 import '../util/icons.dart';
+import 'edge_reach.dart';
 import 'glass.dart';
 import 'pages.dart';
 
@@ -60,13 +61,17 @@ class _PillsCardState extends State<PillsCard> with ForecastFeed<PillsCard> {
     super.dispose();
   }
 
-  void _openDiary() => showControlSheetBuilder(
-    context,
-    (_) => DiaryPage(calendars: c.maps('calendars'), env: widget.env),
-  );
+  void _openDiary() {
+    PanelTouch.note('diary');
+    showControlSheetBuilder(
+      context,
+      (_) => DiaryPage(calendars: c.maps('calendars'), env: widget.env),
+    );
+  }
 
   void _openWeather() {
     if (weather.isEmpty) return;
+    PanelTouch.note('weather');
     showControlSheetBuilder(
       context,
       (_) => WeatherPage(entity: weather, env: widget.env),

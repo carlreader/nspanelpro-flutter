@@ -10,6 +10,7 @@ import '../l10n/strings.dart';
 import '../util/fmt.dart';
 import '../util/icons.dart';
 import '../util/weather.dart';
+import 'edge_reach.dart';
 import 'glass.dart';
 import 'sky.dart';
 
@@ -23,13 +24,22 @@ class _PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: Glass.ground,
-    child: Stack(
-      children: [
-        Positioned.fill(child: background ?? const Wallpaper()),
-        Positioned.fill(
-          child: Padding(padding: const EdgeInsets.all(14), child: child),
+    // a page is a route of its own, outside the dashboard's listener: it
+    // reports its touches itself, and its margin is pressable like a card's
+    child: Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) => PanelTouch.onDown?.call(e.position),
+      child: EdgeReach(
+        reach: const EdgeInsets.all(18),
+        child: Stack(
+          children: [
+            Positioned.fill(child: background ?? const Wallpaper()),
+            Positioned.fill(
+              child: Padding(padding: const EdgeInsets.all(14), child: child),
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }
@@ -437,7 +447,18 @@ class LandingPage extends StatelessWidget {
           ),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).maybePop(),
+            // this bar is where the button that opened the page was: a
+            // second tap meant for that button must not close the page
+            onTap: () {
+              final opening = ModalRoute.of(context)?.animation;
+              if (opening != null &&
+                  opening.status != AnimationStatus.completed) {
+                PanelTouch.note('back to panel ignored, page still opening');
+                return;
+              }
+              PanelTouch.note('back to panel');
+              Navigator.of(context).maybePop();
+            },
             child: Container(
               height: 54,
               alignment: Alignment.center,

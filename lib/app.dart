@@ -32,6 +32,7 @@ import 'ui/saver_weather.dart';
 import 'ui/setup_screen.dart';
 import 'ui/sheet.dart';
 import 'studio/away_dim.dart';
+import 'studio/edge_reach.dart';
 import 'studio/glass.dart';
 import 'ui/theme.dart';
 import 'ui/voice_overlay.dart';
@@ -45,7 +46,7 @@ import 'voice/voice_channel.dart';
 
 /// Reported to Home Assistant as the device's sw_version. Keep in step with
 /// pubspec.yaml.
-const appVersion = '0.12.1-cr.1';
+const appVersion = '0.12.1-cr.2';
 
 class NsPanelApp extends StatefulWidget {
   const NsPanelApp({super.key});
@@ -352,6 +353,7 @@ class _DashboardState extends State<Dashboard> {
     _conn.status.addListener(_onStatus);
     _conn.start();
     _startAway();
+    PanelTouch.onDown = _pageTouch;
     widget.display.controller.addListener(_displayChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -769,6 +771,7 @@ class _DashboardState extends State<Dashboard> {
     _proxAlways?.cancel();
     _lightSub?.cancel();
     _awaySub?.cancel();
+    if (PanelTouch.onDown == _pageTouch) PanelTouch.onDown = null;
     _awayTick?.cancel();
     _mqtt?.dispose();
     _voice.state.removeListener(_voiceChanged);
@@ -872,8 +875,17 @@ class _DashboardState extends State<Dashboard> {
   final _fingers = <int, Offset>{};
   Timer? _hold;
 
+  /// A finger on one of the pages opened over the dashboard, which are
+  /// outside the listener below: the same click, and somebody is here.
+  void _pageTouch(Offset at) {
+    _feedback();
+    _away.touch();
+    debugPrint('touch: page ${at.dx.round()},${at.dy.round()}');
+  }
+
   void _pointerDown(PointerDownEvent e) {
     _away.touch();
+    debugPrint('touch: ${e.position.dx.round()},${e.position.dy.round()}');
     _fingers[e.pointer] = e.position;
     if (_fingers.length == 2) {
       _hold?.cancel();

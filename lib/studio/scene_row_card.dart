@@ -7,6 +7,7 @@ import '../ui/sheet.dart';
 import '../ui/theme.dart';
 import '../util/color.dart';
 import '../util/icons.dart';
+import 'edge_reach.dart';
 import 'glass.dart';
 import 'pages.dart';
 
@@ -22,6 +23,7 @@ class SceneRowCard extends StatelessWidget {
   final PanelEnv env;
 
   void _tap(BuildContext context, CardConfig b) {
+    PanelTouch.note('scene ${b.str('name') ?? ''}');
     final service = b.str('service');
     if (service != null && service.contains('.')) {
       final parts = service.split('.');

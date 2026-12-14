@@ -8,6 +8,7 @@ import 'package:nspanel_app/config/dashboard.dart';
 import 'package:nspanel_app/config/settings.dart';
 import 'package:nspanel_app/ha/connection.dart';
 import 'package:nspanel_app/ha/states.dart';
+import 'package:nspanel_app/studio/edge_reach.dart';
 import 'package:nspanel_app/studio/light_group_card.dart';
 import 'package:nspanel_app/studio/pages.dart';
 import 'package:nspanel_app/ui/theme.dart';
@@ -88,16 +89,19 @@ Future<FakeHa> mount(WidgetTester tester) async {
     MaterialApp(
       theme: Ns.theme(),
       home: Scaffold(
-        body: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < _page.length; i++) ...[
-                if (i > 0) const SizedBox(height: 12),
-                buildCard(_page[i], env),
+        // as the pager holds a page: the margin is pressable
+        body: EdgeReach(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < _page.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  buildCard(_page[i], env),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -150,6 +154,48 @@ void main() {
     expect(find.byType(LandingPage), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Back'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(LandingPage), findsNothing);
+    await unmount(tester);
+  });
+
+  // Measured on the panel: a finger aimed at the bottom row lands at
+  // y 465 to 472 and one aimed at the top left at y 9 to 27, on a screen
+  // whose cards stop 12 px (pages: 14 px) short of the glass.
+  testWidgets('a press on the rim of the glass reaches the button beside it', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.tapAt(const Offset(85, 471));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(LandingPage), findsOneWidget);
+    await tester.tapAt(const Offset(62, 10));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(LandingPage), findsNothing);
+    await tester.tapAt(const Offset(68, 9));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(DiaryPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('a second tap while a page opens does not close it again', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.tapAt(const Offset(85, 471));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    // the same spot is now the page's "Back to panel" bar
+    await tester.tapAt(const Offset(85, 471));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(LandingPage), findsOneWidget);
+    await tester.tapAt(const Offset(85, 471));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(LandingPage), findsNothing);

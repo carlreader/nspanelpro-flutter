@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 
+import 'edge_reach.dart';
+
 /// The fork's look: translucent tiles over a dark wallpaper.
 ///
 /// No blur anywhere. A tint is one alpha blend; a BackdropFilter is the frame
@@ -150,7 +152,10 @@ class BackPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.opaque,
-    onTap: () => Navigator.of(context).maybePop(),
+    onTap: () {
+      PanelTouch.note('back');
+      Navigator.of(context).maybePop();
+    },
     child: Container(
       height: 40,
       padding: const EdgeInsets.fromLTRB(8, 0, 16, 0),
