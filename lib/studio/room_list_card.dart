@@ -20,6 +20,8 @@ import 'pages.dart';
 /// * a toggle: `entity`, `name`, `icon`. White with a green switch while the
 ///   entity is on. A tap toggles the entity, or calls `service` with `data`
 ///   when the row names one (a script that knows what "on" means for a room).
+///   With `faders` (a light), holding the row opens that light's brightness
+///   and colour faders on a page of their own.
 /// * music: `media` (a media_player), `name`, `icon`, `color`. Shows what is
 ///   playing and opens the player on a page of its own.
 class RoomListCard extends StatelessWidget {
@@ -73,6 +75,7 @@ class _ToggleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entity = row.str('entity') ?? '';
+    final faders = row.str('faders');
     return ValueListenableBuilder<HaState?>(
       valueListenable: env.states.listen(entity),
       builder: (context, s, _) {
@@ -81,6 +84,20 @@ class _ToggleRow extends StatelessWidget {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: broken ? null : () => _tap(entity),
+          onLongPress: faders == null
+              ? null
+              : () {
+                  PanelTouch.note('faders ${row.str('name') ?? faders}');
+                  showControlSheetBuilder(
+                    context,
+                    (_) => LightPage(
+                      entity: faders,
+                      title: row.str('name') ?? '',
+                      icon: row.str('icon'),
+                      env: env,
+                    ),
+                  );
+                },
           child: Opacity(
             opacity: broken ? 0.45 : 1,
             child: Container(

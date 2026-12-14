@@ -12,7 +12,8 @@ import 'glass.dart';
 /// `custom:nspanel-light-group-card` (native only): one light as an on/off
 /// tile with two tall faders under it, brightness and colour temperature.
 ///
-/// Options: `entity`, `title`, `icon`, `height` (default 324).
+/// Options: `entity`, `title`, `icon`, `height` (default 324), `tile`
+/// (default true; false shows the faders without the on/off tile).
 ///
 /// A fader follows the finger and sends one command when it lifts, like every
 /// other card here. For a moment after that the local value wins over what HA
@@ -116,6 +117,9 @@ class _LightGroupCardState extends State<LightGroupCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // `tile: false` leaves the two faders on their own, for a
+              // screen whose on/off button for this light lives elsewhere
+              if (c.boolOr('tile', true)) ...[
               _Tile(
                 title: c.titleOr(friendlyName(s, entity)),
                 sub: broken ? tr.unavailable : (on ? tr.on : tr.off),
@@ -127,6 +131,7 @@ class _LightGroupCardState extends State<LightGroupCard> {
                 onTap: broken ? null : () => _call('toggle'),
               ),
               const SizedBox(height: 8),
+              ],
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

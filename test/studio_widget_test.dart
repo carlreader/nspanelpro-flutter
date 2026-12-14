@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:nspanel_app/cards/env.dart';
 import 'package:nspanel_app/cards/registry.dart';
 import 'package:nspanel_app/config/dashboard.dart';
 import 'package:nspanel_app/config/settings.dart';
 import 'package:nspanel_app/ha/connection.dart';
 import 'package:nspanel_app/ha/states.dart';
+import 'package:nspanel_app/studio/bedroom_cards.dart';
 import 'package:nspanel_app/studio/edge_reach.dart';
 import 'package:nspanel_app/studio/light_group_card.dart';
 import 'package:nspanel_app/studio/pages.dart';
@@ -83,6 +85,59 @@ const _hall = <CardConfig>[
           {'entity': 'light.spots', 'name': 'Kitchen'},
           {'entity': 'light.missing', 'name': 'Bedroom'},
           {'entity': 'binary_sensor.living', 'name': 'Bathroom'},
+        ],
+      },
+    ],
+  },
+  {
+    'type': 'custom:nspanel-scene-row-card',
+    'height': 58,
+    'buttons': [
+      {'name': 'Home', 'icon': 'mdi:home', 'text': 'x'},
+      {'name': 'Evening', 'icon': 'mdi:weather-sunset', 'text': 'y'},
+      {'name': 'Sleep', 'icon': 'mdi:weather-night', 'text': 'z'},
+    ],
+  },
+];
+
+/// The Bedroom page: Movie Time over a square music panel on the left, the
+/// room's lights as plain on/off rows on the right.
+const _bedroom = <CardConfig>[
+  {
+    'type': 'custom:nspanel-pills-card',
+    'weather': 'weather.home',
+    'height': 50,
+  },
+  {
+    'type': 'horizontal-stack',
+    'cards': [
+      {
+        'type': 'vertical-stack',
+        'cards': [
+          {
+            'type': 'custom:nspanel-action-tile-card',
+            'name': 'Movie Time',
+            'entity': 'binary_sensor.living',
+            'service': 'script.movie_time',
+            'height': 95,
+          },
+          {
+            'type': 'custom:nspanel-music-panel-card',
+            'entity': 'media_player.speaker',
+            'name': 'Bedroom speaker',
+            'height': 217,
+          },
+        ],
+      },
+      {
+        'type': 'custom:nspanel-room-list-card',
+        'height': 324,
+        'rows': [
+          {'entity': 'binary_sensor.living', 'name': 'Ceiling'},
+          {'entity': 'binary_sensor.living', 'name': 'Rear lights'},
+          {'entity': 'light.missing', 'name': 'Cinema'},
+          {'entity': 'light.missing', 'name': 'Mirror'},
+          {'entity': 'light.spots', 'name': 'Lamps', 'faders': 'light.spots'},
         ],
       },
     ],
@@ -300,6 +355,70 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(MusicPage), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('the Bedroom page fits 480x480 and its parts do their jobs', (
+    tester,
+  ) async {
+    final fake = await mount(tester, page: _bedroom);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ActionTileCard), findsOneWidget);
+    expect(find.byType(MusicPanelCard), findsOneWidget);
+    expect(find.text('Nothing playing'), findsOneWidget);
+    expect(find.text('Bedroom speaker'), findsOneWidget);
+
+    await tester.tap(find.text('Movie Time'));
+    await tester.pump();
+    expect(
+      fake.sent.any(
+        (m) =>
+            m['type'] == 'call_service' &&
+            m['domain'] == 'script' &&
+            m['service'] == 'movie_time',
+      ),
+      isTrue,
+    );
+
+    await tester.tap(find.byIcon(MdiIcons.play));
+    await tester.pump();
+    expect(
+      fake.sent.any(
+        (m) =>
+            m['type'] == 'call_service' &&
+            m['service'] == 'media_play_pause',
+      ),
+      isTrue,
+    );
+
+    // holding the Lamps row opens its faders; a tap only toggles it
+    await tester.longPress(find.text('Lamps'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(LightPage), findsOneWidget);
+    expect(find.byType(Fader), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('a light group without its tile is the two faders alone', (
+    tester,
+  ) async {
+    await mount(
+      tester,
+      page: const [
+        {
+          'type': 'custom:nspanel-light-group-card',
+          'entity': 'light.spots',
+          'title': 'Hallway',
+          'tile': false,
+          'height': 324,
+        },
+      ],
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Hallway'), findsNothing);
+    expect(find.byType(Fader), findsNWidgets(2));
     await unmount(tester);
   });
 

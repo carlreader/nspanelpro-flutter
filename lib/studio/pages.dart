@@ -13,6 +13,7 @@ import '../util/icons.dart';
 import '../util/weather.dart';
 import 'edge_reach.dart';
 import 'glass.dart';
+import 'light_group_card.dart';
 import 'sky.dart';
 
 /// The frame every full page shares: opaque, the wallpaper (or a sky) behind,
@@ -514,6 +515,49 @@ class MusicPage extends StatelessWidget {
                   'entity': entity,
                   'height': box.maxHeight,
                   'tap': 'play_pause',
+                },
+                env: env,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---- one light -------------------------------------------------------------
+
+/// The faders for one light on a page of their own, behind a held row.
+class LightPage extends StatelessWidget {
+  const LightPage({
+    super.key,
+    required this.entity,
+    required this.title,
+    required this.env,
+    this.icon,
+  });
+  final String entity, title;
+  final String? icon;
+  final PanelEnv env;
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = L.of(context);
+    return _PageFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [BackPill(label: tr.back), const Spacer()]),
+          const SizedBox(height: 10),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => LightGroupCard(
+                config: {
+                  'entity': entity,
+                  'title': title,
+                  'icon': ?icon,
+                  'height': box.maxHeight,
                 },
                 env: env,
               ),
