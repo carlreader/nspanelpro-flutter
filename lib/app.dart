@@ -31,6 +31,7 @@ import 'ui/display_overlay.dart';
 import 'ui/saver_weather.dart';
 import 'ui/setup_screen.dart';
 import 'ui/sheet.dart';
+import 'studio/away_dim.dart';
 import 'studio/glass.dart';
 import 'ui/theme.dart';
 import 'ui/voice_overlay.dart';
@@ -263,6 +264,28 @@ class _DashboardState extends State<Dashboard> {
     return Device.bringToFront();
   })..seconds = widget.settings.returnAfter;
 
+  // dull the screen when nobody is at the panel (the fork's own)
+  late final _away = AwayDimmer(
+    setLevel: (v) async {
+      final ok = await Device.setBrightness(v);
+      if (ok) _bridge?.brightness(v);
+      return ok;
+    },
+    readLevel: Device.brightness,
+    onRestored: _follower.reset,
+  );
+  StreamSubscription<double>? _awaySub;
+  Timer? _awayTick;
+
+  void _startAway() {
+    _away.configure(widget.settings.brightness, delta: _saver?.proximityDelta);
+    _awaySub = Proximity.stream.listen(_away.feed, onError: (_) {});
+    _awayTick = Timer.periodic(const Duration(seconds: 1), (_) {
+      _away.allowed = !_saving && widget.display.controller.interactive;
+      _away.tick();
+    });
+  }
+
   int _lastTouchSerial = 0;
   void _displayChanged() {
     final serial = widget.display.controller.touchSerial;
@@ -328,6 +351,7 @@ class _DashboardState extends State<Dashboard> {
     };
     _conn.status.addListener(_onStatus);
     _conn.start();
+    _startAway();
     widget.display.controller.addListener(_displayChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -700,6 +724,8 @@ class _DashboardState extends State<Dashboard> {
   void _followLight(double lux) {
     final st = widget.settings;
     if (!st.autoBrightness || !widget.display.controller.interactive) return;
+    // while the screen is dulled for nobody, the light sensor does not lift it
+    if (_away.dimmed) return;
     final level = _follower.feed(
       lux,
       min: st.brightnessMin,
@@ -742,6 +768,8 @@ class _DashboardState extends State<Dashboard> {
     }
     _proxAlways?.cancel();
     _lightSub?.cancel();
+    _awaySub?.cancel();
+    _awayTick?.cancel();
     _mqtt?.dispose();
     _voice.state.removeListener(_voiceChanged);
     // after the frame: the app root listens, and the tree is locked now
@@ -845,6 +873,7 @@ class _DashboardState extends State<Dashboard> {
   Timer? _hold;
 
   void _pointerDown(PointerDownEvent e) {
+    _away.touch();
     _fingers[e.pointer] = e.position;
     if (_fingers.length == 2) {
       _hold?.cancel();
