@@ -12,11 +12,10 @@ import '../util/fmt.dart';
 import '../util/icons.dart';
 import 'glass.dart';
 import 'pages.dart';
-import 'sky.dart';
 
 /// `custom:nspanel-pills-card` (native only): the row at the top of a page.
-/// The time and date on the left open the diary; the weather on the right,
-/// drawn over a sky for the condition, opens the forecast.
+/// The time and date on the left open the diary; the weather on the right
+/// opens the forecast.
 ///
 /// Options: `weather` (a weather entity), `calendars` (calendar entities, as
 /// the calendar card's `entities`), `height` (default 50).
@@ -137,58 +136,28 @@ class _PillsCardState extends State<PillsCard> with ForecastFeed<PillsCard> {
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: _openWeather,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(h / 2),
-                    child: Stack(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: Glass.box(radius: h / 2),
+                    child: Row(
                       children: [
-                        Positioned.fill(
-                          child: Sky(condition: condition, dim: 0.18),
+                        Icon(
+                          mdi(weatherIcons[condition] ?? 'mdi:weather-cloudy'),
+                          size: 24,
+                          color: Glass.text,
                         ),
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(h / 2),
-                              border: Border.all(
-                                color: const Color(0x38FFFFFF),
-                              ),
-                            ),
-                          ),
+                        const SizedBox(width: 8),
+                        OneLine(
+                          broken || temp == null ? '--' : '${fmt(temp, 0)}°',
+                          size: 24,
                         ),
-                        Positioned.fill(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  mdi(
-                                    weatherIcons[condition] ??
-                                        'mdi:weather-cloudy',
-                                  ),
-                                  size: 24,
-                                  color: Glass.text,
-                                ),
-                                const SizedBox(width: 8),
-                                OneLine(
-                                  broken || temp == null
-                                      ? '--'
-                                      : '${fmt(temp, 0)}°',
-                                  size: 24,
-                                  shadow: true,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: OneLine(
-                                    range,
-                                    size: 15,
-                                    weight: FontWeight.w500,
-                                    color: const Color(0xDBFFFFFF),
-                                    shadow: true,
-                                  ),
-                                ),
-                              ],
-                            ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OneLine(
+                            range,
+                            size: 15,
+                            weight: FontWeight.w500,
+                            color: Glass.secondary,
                           ),
                         ),
                       ],
