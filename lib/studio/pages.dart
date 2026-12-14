@@ -4,6 +4,7 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import '../cards/calendar_card.dart';
 import '../cards/env.dart';
 import '../cards/forecast_feed.dart';
+import '../cards/media_card.dart';
 import '../config/dashboard.dart';
 import '../ha/states.dart';
 import '../l10n/strings.dart';
@@ -467,6 +468,55 @@ class LandingPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(27),
               ),
               child: OneLine(tr.backToPanel, size: 17, color: Glass.onText),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---- music -----------------------------------------------------------------
+
+/// The player behind the music row: the media card the app already has, at
+/// the height of the page, so transport, volume and artwork are all there.
+class MusicPage extends StatelessWidget {
+  const MusicPage({
+    super.key,
+    required this.entity,
+    required this.title,
+    required this.env,
+  });
+  final String entity, title;
+  final PanelEnv env;
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = L.of(context);
+    return _PageFrame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              BackPill(label: tr.back),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OneLine(title, size: 22, weight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => MediaCard(
+                config: {
+                  'entity': entity,
+                  'height': box.maxHeight,
+                  'tap': 'play_pause',
+                },
+                env: env,
+              ),
             ),
           ),
         ],

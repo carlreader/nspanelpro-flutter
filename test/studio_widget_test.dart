@@ -11,6 +11,7 @@ import 'package:nspanel_app/ha/states.dart';
 import 'package:nspanel_app/studio/edge_reach.dart';
 import 'package:nspanel_app/studio/light_group_card.dart';
 import 'package:nspanel_app/studio/pages.dart';
+import 'package:nspanel_app/studio/room_list_card.dart';
 import 'package:nspanel_app/ui/theme.dart';
 
 import 'connection_test.dart' show FakeHa, st;
@@ -51,7 +52,56 @@ const _page = <CardConfig>[
   },
 ];
 
-Future<FakeHa> mount(WidgetTester tester) async {
+/// The Hallway page: the hall light with its faders on the left, the rest of
+/// the house as a column of rows on the right.
+const _hall = <CardConfig>[
+  {
+    'type': 'custom:nspanel-pills-card',
+    'weather': 'weather.home',
+    'height': 50,
+  },
+  {
+    'type': 'horizontal-stack',
+    'cards': [
+      {
+        'type': 'custom:nspanel-light-group-card',
+        'entity': 'light.spots',
+        'title': 'Hallway',
+        'height': 324,
+      },
+      {
+        'type': 'custom:nspanel-room-list-card',
+        'height': 324,
+        'rows': [
+          {'media': 'media_player.speaker', 'name': 'Music'},
+          {
+            'entity': 'binary_sensor.living',
+            'name': 'Living room',
+            'service': 'script.room_lights',
+            'data': {'room': 'living_room'},
+          },
+          {'entity': 'light.spots', 'name': 'Kitchen'},
+          {'entity': 'light.missing', 'name': 'Bedroom'},
+          {'entity': 'binary_sensor.living', 'name': 'Bathroom'},
+        ],
+      },
+    ],
+  },
+  {
+    'type': 'custom:nspanel-scene-row-card',
+    'height': 58,
+    'buttons': [
+      {'name': 'Home', 'icon': 'mdi:home', 'text': 'x'},
+      {'name': 'Evening', 'icon': 'mdi:weather-sunset', 'text': 'y'},
+      {'name': 'Sleep', 'icon': 'mdi:weather-night', 'text': 'z'},
+    ],
+  },
+];
+
+Future<FakeHa> mount(
+  WidgetTester tester, {
+  List<CardConfig> page = _page,
+}) async {
   tester.view.physicalSize = const Size(480, 480);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -66,6 +116,8 @@ Future<FakeHa> mount(WidgetTester tester) async {
       'max_color_temp_kelvin': 6500,
     }),
     'weather.home': st('weather.home', 'cloudy', {'temperature': 11}),
+    'binary_sensor.living': st('binary_sensor.living', 'on', {}),
+    'media_player.speaker': st('media_player.speaker', 'idle', {}),
   });
   final states = HaStates();
   final conn = HaConnection(
@@ -96,9 +148,9 @@ Future<FakeHa> mount(WidgetTester tester) async {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (var i = 0; i < _page.length; i++) ...[
+                for (var i = 0; i < page.length; i++) ...[
                   if (i > 0) const SizedBox(height: 12),
-                  buildCard(_page[i], env),
+                  buildCard(page[i], env),
                 ],
               ],
             ),
@@ -199,6 +251,55 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(LandingPage), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('the Hallway page fits 480x480 and its rows do their jobs', (
+    tester,
+  ) async {
+    final fake = await mount(tester, page: _hall);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(RoomListCard), findsOneWidget);
+    expect(find.text('Living room'), findsOneWidget);
+    expect(find.text('Nothing playing'), findsOneWidget);
+
+    // a row that names a service calls it, with its data
+    await tester.tap(find.text('Living room'));
+    await tester.pump();
+    expect(
+      fake.sent.any(
+        (m) =>
+            m['type'] == 'call_service' &&
+            m['domain'] == 'script' &&
+            m['service'] == 'room_lights',
+      ),
+      isTrue,
+    );
+
+    // a plain row toggles its entity
+    await tester.tap(find.text('Kitchen'));
+    await tester.pump();
+    expect(
+      fake.sent.any(
+        (m) =>
+            m['type'] == 'call_service' &&
+            m['domain'] == 'homeassistant' &&
+            m['service'] == 'toggle',
+      ),
+      isTrue,
+    );
+
+    // a row whose entity is missing does nothing
+    final before = fake.sent.length;
+    await tester.tap(find.text('Bedroom'));
+    await tester.pump();
+    expect(fake.sent.length, before);
+
+    await tester.tap(find.text('Music'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(MusicPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await unmount(tester);
   });
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/dashboard.dart';
 import '../studio/light_group_card.dart';
 import '../studio/pills_card.dart';
+import '../studio/room_list_card.dart';
 import '../studio/scene_row_card.dart';
 import '../ui/theme.dart';
 import 'alarm_card.dart';
@@ -77,6 +78,8 @@ Widget buildCard(CardConfig c, PanelEnv env) {
       return LightGroupCard(config: c, env: env);
     case 'nspanel-scene-row-card':
       return SceneRowCard(config: c, env: env);
+    case 'nspanel-room-list-card':
+      return RoomListCard(config: c, env: env);
     case 'nspanel-screensaver':
       // config for the app, read elsewhere; nothing to draw
       return const SizedBox.shrink();
