@@ -396,6 +396,22 @@ void main() {
         'height': 140,
         'entities': ['calendar.nothing'],
       },
+      'mood': {
+        'type': 'custom:nspanel-mood-card',
+        'columns': 2,
+        'buttons': [
+          {'name': 'Bright', 'icon': 'mdi:white-balance-sunny', 'entity': 'switch.sw', 'state': 'on'},
+          {'name': 'Dim', 'icon': 'mdi:weather-sunset'},
+          {'name': 'Warm', 'dot': '#FFA94D'},
+          {'name': 'White', 'dot': '#F4F8FF'},
+          {'name': 'All off', 'icon': 'mdi:power', 'tint': '#FF6961', 'span': 2},
+        ],
+      },
+      'music panel, short': {
+        'type': 'custom:nspanel-music-panel-card',
+        'entity': 'media_player.m',
+        'height': 158,
+      },
     };
     cards.forEach((name, config) {
       testWidgets(name, (t) async {

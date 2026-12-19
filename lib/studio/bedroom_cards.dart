@@ -84,7 +84,8 @@ class ActionTileCard extends StatelessWidget {
 /// three buttons that matter, in a panel about as tall as it is wide.
 ///
 /// Options: `entity` (a media_player), `name` (shown when nothing plays),
-/// `height` (default 217). The top half opens the full player.
+/// `height` (default 217; under 200 the artwork and buttons are drawn smaller).
+/// The top half opens the full player.
 class MusicPanelCard extends StatelessWidget {
   const MusicPanelCard({super.key, required this.config, required this.env});
   final CardConfig config;
@@ -114,9 +115,13 @@ class MusicPanelCard extends StatelessWidget {
           env.conn.callService('media_player', service, {'entity_id': entity});
         }
 
+        final height = config.numOr('height', 217);
+        final small = height < 200;
+        final art = small ? 48.0 : 64.0;
+        final button = small ? 48.0 : 56.0;
         return Container(
-          height: config.numOr('height', 217),
-          padding: const EdgeInsets.all(12),
+          height: height,
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: small ? 10 : 12),
           decoration: Glass.box(),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -138,17 +143,21 @@ class MusicPanelCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      width: 64,
-                      height: 64,
+                      width: art,
+                      height: art,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(small ? 12 : 14),
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [Color(0xFFFF375F), Color(0xFFBF5AF2)],
                         ),
                       ),
-                      child: Icon(MdiIcons.music, size: 30, color: Glass.text),
+                      child: Icon(
+                        MdiIcons.music,
+                        size: small ? 24 : 30,
+                        color: Glass.text,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -174,6 +183,7 @@ class MusicPanelCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     _Transport(
+                      size: button,
                       icon: MdiIcons.skipPrevious,
                       onTap: broken ? null : () => call('media_previous_track'),
                     ),
@@ -181,8 +191,8 @@ class MusicPanelCard extends StatelessWidget {
                       behavior: HitTestBehavior.opaque,
                       onTap: broken ? null : () => call('media_play_pause'),
                       child: Container(
-                        width: 56,
-                        height: 56,
+                        width: button,
+                        height: button,
                         decoration: const BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
@@ -195,6 +205,7 @@ class MusicPanelCard extends StatelessWidget {
                       ),
                     ),
                     _Transport(
+                      size: button,
                       icon: MdiIcons.skipNext,
                       onTap: broken ? null : () => call('media_next_track'),
                     ),
@@ -210,8 +221,9 @@ class MusicPanelCard extends StatelessWidget {
 }
 
 class _Transport extends StatelessWidget {
-  const _Transport({required this.icon, required this.onTap});
+  const _Transport({required this.icon, required this.onTap, this.size = 56});
   final IconData icon;
+  final double size;
   final VoidCallback? onTap;
 
   @override
@@ -219,8 +231,8 @@ class _Transport extends StatelessWidget {
     behavior: HitTestBehavior.opaque,
     onTap: onTap,
     child: SizedBox(
-      width: 56,
-      height: 56,
+      width: size,
+      height: size,
       child: Icon(icon, size: 30, color: Glass.text),
     ),
   );

@@ -9,7 +9,7 @@
  * screen) and scaled to the width it is given. The tall cards in the middle
  * stretch so the page fills the height of the phone.
  */
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const FULL_W = 480;
 const COL_W = 235;
 const PAD = 14;
@@ -57,6 +57,18 @@ function hostsAbove(el) {
   return out;
 }
 
+// Every panel card on the page, so a card can see what sits below it.
+const LIVE = new Set();
+let relayoutQueued = false;
+function relayoutAll() {
+  if (relayoutQueued) return;
+  relayoutQueued = true;
+  requestAnimationFrame(() => {
+    relayoutQueued = false;
+    LIVE.forEach((c) => c._layout());
+  });
+}
+
 class PanelCard extends HTMLElement {
   constructor() {
     super();
@@ -85,19 +97,27 @@ class PanelCard extends HTMLElement {
     this._ro = new ResizeObserver(this._onResize);
     this._ro.observe(this);
     window.addEventListener('resize', this._onResize);
+    const up = hostsAbove(this);
+    this._column = up.find((n) => n.localName === 'hui-horizontal-stack-card') || null;
+    this._view = up.find((n) => n.localName === 'hui-view') || null;
+    LIVE.add(this);
     this._paintView();
     this._draw();
     this.started();
+    relayoutAll();
   }
   disconnectedCallback() {
     if (this._ro) this._ro.disconnect();
     window.removeEventListener('resize', this._onResize);
+    LIVE.delete(this);
     this.stopped();
+    relayoutAll();
   }
   started() {}
   stopped() {}
+  // Full width unless the card sits in one of the page's two columns.
   full() {
-    return false;
+    return !this._column;
   }
   stretch() {
     return false;
@@ -105,14 +125,27 @@ class PanelCard extends HTMLElement {
   defaultHeight() {
     return 58;
   }
+  zoom() {
+    const w = this.clientWidth;
+    return w ? Math.min(w / (this.full() ? FULL_W : COL_W), MAX_ZOOM) : 1;
+  }
+  outerHeight() {
+    return (this.designHeight() + this.padTop() + this.padBottom()) * this.zoom();
+  }
+  // Height taken by the full width cards that follow this one on the page.
+  roomBelow(top) {
+    let sum = 0;
+    LIVE.forEach((c) => {
+      if (c === this || c._view !== this._view || !c.full() || !c.clientWidth) return;
+      if (c.getBoundingClientRect().top > top + 10) sum += c.outerHeight() + GAP;
+    });
+    return sum;
+  }
   padTop() {
     return 0;
   }
   padBottom() {
     return 0;
-  }
-  below() {
-    return 58 + PAD;
   }
   signature() {
     return '';
@@ -178,19 +211,16 @@ class PanelCard extends HTMLElement {
     const w = this.clientWidth;
     if (!el || !w) return;
     const design = this.full() ? FULL_W : COL_W;
-    const z = Math.min(w / design, MAX_ZOOM);
+    const z = this.zoom();
     const r = this.getBoundingClientRect();
     let side = 'c';
     if (!this.full()) {
-      const stack = hostsAbove(this).find((n) => n.localName === 'hui-horizontal-stack-card');
-      const sr = stack ? stack.getBoundingClientRect() : { left: 0, width: window.innerWidth };
+      const sr = this._column.getBoundingClientRect();
       side = r.left + r.width / 2 < sr.left + sr.width / 2 ? 'l' : 'r';
     }
-    const base = this.designHeight() + this.padTop() + this.padBottom();
-    let h = base * z;
-    if (this.stretch()) {
-      const top = r.top + (window.scrollY || 0);
-      const room = window.innerHeight - top - GAP - this.below() * z;
+    let h = this.outerHeight();
+    if (this.stretch() && !this.full()) {
+      const room = window.innerHeight - (r.top + (window.scrollY || 0)) - this.roomBelow(r.top);
       if (room > h) h = room;
     }
     this.style.height = h + 'px';
@@ -205,9 +235,6 @@ class PanelCard extends HTMLElement {
 
 /* Time and weather pills. */
 class PillsCard extends PanelCard {
-  full() {
-    return true;
-  }
   defaultHeight() {
     return 50;
   }
@@ -281,9 +308,6 @@ class PillsCard extends PanelCard {
 
 /* Home, Evening, Sleep and any other row of buttons along the bottom. */
 class SceneRowCard extends PanelCard {
-  full() {
-    return true;
-  }
   padBottom() {
     return PAD;
   }

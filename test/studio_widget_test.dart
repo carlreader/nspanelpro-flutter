@@ -12,6 +12,7 @@ import 'package:nspanel_app/ha/states.dart';
 import 'package:nspanel_app/studio/bedroom_cards.dart';
 import 'package:nspanel_app/studio/edge_reach.dart';
 import 'package:nspanel_app/studio/light_group_card.dart';
+import 'package:nspanel_app/studio/mood_card.dart';
 import 'package:nspanel_app/studio/pages.dart';
 import 'package:nspanel_app/studio/room_list_card.dart';
 import 'package:nspanel_app/ui/theme.dart';
@@ -138,6 +139,85 @@ const _bedroom = <CardConfig>[
           {'entity': 'light.missing', 'name': 'Cinema'},
           {'entity': 'light.missing', 'name': 'Mirror'},
           {'entity': 'light.spots', 'name': 'Lamps', 'faders': 'light.spots'},
+        ],
+      },
+    ],
+  },
+  {
+    'type': 'custom:nspanel-scene-row-card',
+    'height': 58,
+    'buttons': [
+      {'name': 'Home', 'icon': 'mdi:home', 'text': 'x'},
+      {'name': 'Evening', 'icon': 'mdi:weather-sunset', 'text': 'y'},
+      {'name': 'Sleep', 'icon': 'mdi:weather-night', 'text': 'z'},
+    ],
+  },
+];
+
+/// The Lounge page: the moods and All off over a short music panel on the
+/// left, the five zones as rows on the right.
+const _lounge = <CardConfig>[
+  {
+    'type': 'custom:nspanel-pills-card',
+    'weather': 'weather.home',
+    'height': 50,
+  },
+  {
+    'type': 'horizontal-stack',
+    'cards': [
+      {
+        'type': 'vertical-stack',
+        'cards': [
+          {
+            'type': 'custom:nspanel-mood-card',
+            'columns': 2,
+            'height': 154,
+            'buttons': [
+              {
+                'name': 'Bright',
+                'icon': 'mdi:white-balance-sunny',
+                'service': 'script.lounge_lights',
+                'data': {'action': 'bright'},
+                'entity': 'binary_sensor.living',
+                'state': 'on',
+              },
+              {
+                'name': 'Dim',
+                'icon': 'mdi:weather-sunset',
+                'service': 'script.lounge_lights',
+                'data': {'action': 'dim'},
+                'entity': 'binary_sensor.living',
+                'state': 'dim',
+              },
+              {'name': 'Warm', 'dot': '#FFA94D', 'service': 'script.lounge_lights'},
+              {'name': 'White', 'dot': '#F4F8FF', 'service': 'script.lounge_lights'},
+              {
+                'name': 'All off',
+                'icon': 'mdi:power',
+                'tint': '#FF6961',
+                'span': 2,
+                'service': 'script.lounge_lights',
+                'data': {'action': 'off'},
+              },
+            ],
+          },
+          {
+            'type': 'custom:nspanel-music-panel-card',
+            'entity': 'media_player.speaker',
+            'name': 'Lounge speaker',
+            'height': 158,
+          },
+        ],
+      },
+      {
+        'type': 'custom:nspanel-room-list-card',
+        'height': 324,
+        'rows': [
+          {'entity': 'light.spots', 'name': 'Entrance'},
+          {'entity': 'light.missing', 'name': 'Lamps'},
+          {'entity': 'binary_sensor.living', 'name': 'Lounge'},
+          {'entity': 'binary_sensor.living', 'name': 'Dining'},
+          {'entity': 'light.spots', 'name': 'Kitchen'},
         ],
       },
     ],
@@ -397,6 +477,37 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(LightPage), findsOneWidget);
     expect(find.byType(Fader), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('the Lounge page fits 480x480 and its moods call the script', (
+    tester,
+  ) async {
+    final fake = await mount(tester, page: _lounge);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(MoodCard), findsOneWidget);
+    expect(find.byType(MusicPanelCard), findsOneWidget);
+    expect(find.text('All off'), findsOneWidget);
+    expect(find.text('Lounge speaker'), findsOneWidget);
+
+    await tester.tap(find.text('Dim'));
+    await tester.pump();
+    final dim = fake.sent.where(
+      (m) =>
+          m['type'] == 'call_service' &&
+          m['domain'] == 'script' &&
+          m['service'] == 'lounge_lights',
+    );
+    expect(dim.length, 1);
+    expect((dim.first['service_data'] as Map?)?['action'], 'dim');
+
+    await tester.tap(find.text('All off'));
+    await tester.pump();
+    expect(
+      fake.sent.where((m) => m['service'] == 'lounge_lights').length,
+      2,
+    );
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
