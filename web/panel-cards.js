@@ -9,7 +9,7 @@
  * screen) and scaled to the width it is given. The tall cards in the middle
  * stretch so the page fills the height of the phone.
  */
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const FULL_W = 480;
 const COL_W = 235;
 const PAD = 14;
@@ -327,7 +327,7 @@ class RoomListCard extends PanelCard {
     }).join(',');
   }
   css() {
-    return '.rows{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}.r{flex:1;min-height:0;border-radius:22px;padding:0 12px;gap:8px;font-size:15px;font-weight:600}.r .name{flex:1}';
+    return '.rows{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}.r{flex:1;min-height:0;border-radius:22px;padding:0 10px;gap:7px;font-size:15px;font-weight:600;letter-spacing:-0.02em}.r .name{flex:1}';
   }
   body() {
     const rows = this._cfg.rows || [];
@@ -472,8 +472,8 @@ class LightGroupCard extends PanelCard {
   }
   css() {
     return (
-      '.tile{height:62px;flex:none;border-radius:22px;padding:0 12px;gap:10px}.tile .badge{width:36px;height:36px;--mdc-icon-size:20px}' +
-      '.tile .n{font-size:17px;font-weight:600}.tile .s{font-size:13px;font-weight:500}.txt{display:flex;flex-direction:column;flex:1;min-width:0}' +
+      '.tile{height:62px;flex:none;border-radius:22px;padding:0 10px;gap:8px}.tile .badge{width:36px;height:36px;--mdc-icon-size:20px}' +
+      '.tile .n{font-size:15px;font-weight:600;letter-spacing:-0.02em}.tile .s{font-size:13px;font-weight:500}.txt{display:flex;flex-direction:column;flex:1;min-width:0}' +
       '.faders{display:flex;gap:8px;flex:1;min-height:0}.f{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}' +
       '.track{position:relative;flex:1;min-height:0;border-radius:22px;border:1px solid rgba(255,255,255,0.16);box-sizing:border-box;overflow:hidden;touch-action:none;cursor:ns-resize}' +
       '.thumb{position:absolute;left:8px;right:8px;height:10px;margin-bottom:-5px;border-radius:5px;background:#fff;border:0.5px solid rgba(0,0,0,0.25);box-shadow:0 1px 4px rgba(0,0,0,0.5);box-sizing:border-box}' +
